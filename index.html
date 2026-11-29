@@ -106,6 +106,39 @@
   .weather-btn svg{width:26px;height:26px;display:block;}
   .weather-btn:active{transform:scale(.92);}
   .weather-btn.on{background:rgba(var(--glow-rgb),.14);}
+  .ride-btn{position:relative;width:38px;height:38px;border:none;background:none;cursor:pointer;padding:0;margin-left:6px;
+    display:flex;align-items:center;justify-content:center;color:rgb(var(--glow-rgb));border-radius:11px;}
+  .ride-btn svg{width:26px;height:26px;display:block;}
+  .ride-btn:active{transform:scale(.92);}
+  .ride-dot{position:absolute;top:1px;right:1px;width:9px;height:9px;border-radius:50%;background:#e23b6b;display:none;box-shadow:0 0 0 2px var(--surface,#fff);}
+  .ride-dot.on{display:block;animation:ridePulse 1.4s infinite;}
+  @keyframes ridePulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.5);opacity:.55}}
+  .ride-screen{position:absolute;inset:0;z-index:72;display:none;flex-direction:column;background:var(--surface,#f4f5f8);}
+  .ride-screen.active{display:flex;}
+  body:not(.dark) .ride-screen{background:#eef0f3;}
+  .ride-top{display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 16px 10px;flex:0 0 auto;}
+  .ride-top .tt{font-size:17px;font-weight:700;color:var(--ink);flex:1;}
+  .ride-x{width:34px;height:34px;border:none;background:var(--btn);border-radius:11px;cursor:pointer;color:var(--ink);
+    font-size:20px;line-height:1;display:flex;align-items:center;justify-content:center;}
+  #rideMap{flex:1;min-height:200px;margin:0 12px;border-radius:18px;overflow:hidden;background:rgba(0,0,0,.05);}
+  .ride-sheet{flex:0 0 auto;background:var(--field);border-radius:22px 22px 0 0;box-shadow:0 -10px 34px rgba(40,44,70,.16);
+    margin-top:10px;padding:16px 18px calc(18px + env(safe-area-inset-bottom));}
+  .rs-title{font-size:16px;font-weight:700;color:var(--ink);margin-bottom:6px;}
+  .rs-text{font-size:13px;color:var(--muted);line-height:1.5;margin-bottom:10px;}
+  .rs-eta{font-size:16px;font-weight:700;color:rgb(var(--glow-rgb));margin:2px 0 12px;}
+  .rs-time{display:flex;align-items:center;gap:10px;margin-bottom:14px;}
+  .rs-time label{font-size:13px;color:var(--muted);font-weight:600;}
+  .rs-time input{font-family:inherit;font-size:16px;font-weight:600;color:var(--ink);background:var(--glass);
+    border:1px solid var(--field-line);border-radius:12px;padding:9px 12px;}
+  .rs-btns{display:flex;gap:10px;}
+  .rs-btn{flex:1;border:none;cursor:pointer;font-family:inherit;font-size:15px;font-weight:600;padding:13px;border-radius:14px;}
+  .rs-btn.primary{background:rgb(var(--glow-rgb));color:#fff;}
+  .rs-btn.primary:disabled{opacity:.45;}
+  .rs-btn.ghost{background:var(--btn);color:var(--ink);}
+  .rs-steps{display:flex;gap:6px;margin-bottom:12px;}
+  .rs-step{flex:1;text-align:center;font-size:10.5px;font-weight:600;color:var(--faint);padding:7px 3px;border-radius:9px;background:var(--glass);}
+  .rs-step.done{background:rgba(var(--glow-rgb),.16);color:rgb(var(--glow-rgb));}
+  .ride-hint{font-size:11px;color:var(--faint);margin-top:10px;line-height:1.4;}
   /* collapsible weather panel between the logo and the tabs */
   .weather-panel{flex:0 0 auto;max-height:0;overflow:hidden;transition:max-height .4s cubic-bezier(.22,1,.36,1);
     margin:0 18px;}
@@ -686,6 +719,7 @@
     <div class="list-logo">
       <svg class="sygnet-sm" viewBox="0 0 184 184" aria-hidden="true"><use href="#sygnetSym"/></svg>
       <svg class="wordmark-sm" viewBox="0 0 185 71" aria-label="Outsy adventure hub"><use href="#wordmarkSym"/></svg>
+      <button class="ride-btn" id="rideBtn" onclick="openRide()" aria-label="Podwozka"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17H3v-5l2-5h11l3 5h2v5h-2"/><circle cx="7.5" cy="17" r="1.6"/><circle cx="16.5" cy="17" r="1.6"/><path d="M9 17h6"/></svg><span class="ride-dot" id="rideDot"></span></button>
       <button class="weather-btn" id="weatherBtn" onclick="toggleWeather()" aria-label="Pogoda">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14.9A5 5 0 1 1 15 10a4 4 0 0 1 3.8 5.1"/><line x1="8" y1="19" x2="8" y2="21"/><line x1="12" y1="20" x2="12" y2="22"/><line x1="16" y1="19" x2="16" y2="21"/></svg>
       </button>
@@ -784,6 +818,13 @@
     </div>
   </div>
 
+  <!-- ===================== RIDE ("prywatny Uber") ===================== -->
+  <section id="rideScreen" class="ride-screen">
+    <div class="ride-top"><div class="tt">Podwozka</div><button class="ride-x" onclick="closeRide()">&times;</button></div>
+    <div id="rideMap"></div>
+    <div class="ride-sheet" id="rideSheet"></div>
+  </section>
+
   <!-- options panel (global — overlays any screen) -->
   <div class="options glass" id="options">
     <div class="opt-grid">
@@ -807,7 +848,7 @@
     </div>
     <button class="save-opt" onclick="saveOptions()">Save</button>
     <button class="logout-opt" onclick="doLogout()">Wyloguj</button>
-    <div class="app-ver">Outsy · wersja 85</div>
+    <div class="app-ver">Outsy · wersja 87</div>
   </div>
 
   <!-- shows only if a write to the shared cloud DB fails -->
@@ -1622,6 +1663,191 @@ function sig(arr){   // stable signature (ignores object key order) to detect re
   }));
 }
 
+/* ===================== RIDE ("prywatny Uber") ===================== */
+var rideUnsub=null, rideDocRef=null, ride=null;
+var rideMap=null, ridePinMarker=null, rideDriverMarker=null;
+var rideGeoWatch=null, rideMapInit=false, rideNotified={}, ridePick=null, ridePanned=false, rideLastNotifAt=0, rideFirstSnap=true;
+function rideName(k){ return k==='kasia'?'Kasia':'Michal'; }
+function glowColor(){ var v=getComputedStyle(document.documentElement).getPropertyValue('--glow-rgb').trim()||'30,100,203'; return 'rgb('+v+')'; }
+function rideRef(){ if(typeof db==='undefined' || !db) return null; if(!rideDocRef) rideDocRef=db.collection('rides').doc('current'); return rideDocRef; }
+function startRideListener(){
+  var ref=rideRef(); if(!ref || rideUnsub) return;
+  rideUnsub=ref.onSnapshot(function(snap){ ride = snap.exists ? (snap.data()||null) : null; onRideUpdate(); }, function(){});
+}
+function openRide(){
+  var sc=document.getElementById('rideScreen'); if(sc) sc.classList.add('active');
+  ridePanned=false; ensureRideMap(); renderRide();
+}
+function closeRide(){ var sc=document.getElementById('rideScreen'); if(sc) sc.classList.remove('active'); }
+function ensureRideMap(){
+  if(rideMapInit){ if(rideMap){ setTimeout(function(){ try{google.maps.event.trigger(rideMap,'resize');}catch(e){} },250); } return; }
+  loadMaps();
+  (function poll(){
+    if(typeof google==='undefined' || !google.maps || !google.maps.Map){ setTimeout(poll,200); return; }
+    var el=document.getElementById('rideMap'); if(!el) return;
+    rideMap=new google.maps.Map(el,{center:{lat:52.2297,lng:21.0122},zoom:12,mapTypeControl:false,streetViewControl:false,fullscreenControl:false,clickableIcons:false});
+    rideMapInit=true;
+    rideMap.addListener('click', function(e){ onRideMapClick(e.latLng); });
+    renderRide();
+  })();
+}
+function onRideMapClick(latLng){
+  if(ride && ride.active && !(state.user===ride.rider && ride.status!=='arrived')) return;
+  ridePick={lat:latLng.lat(), lng:latLng.lng(), label:''};
+  drawPin(ridePick.lat, ridePick.lng);
+  try{
+    if(!window.__geo) window.__geo=new google.maps.Geocoder();
+    window.__geo.geocode({location:latLng}, function(res,st){ if(st==='OK'&&res&&res[0]){ ridePick.label=res[0].formatted_address; renderRideSheet(); } });
+  }catch(e){}
+  renderRideSheet();
+}
+function drawPin(lat,lng){
+  if(!rideMap) return;
+  if(ridePinMarker) ridePinMarker.setMap(null);
+  ridePinMarker=new google.maps.Marker({position:{lat:lat,lng:lng}, map:rideMap, title:'Miejsce odbioru'});
+}
+function drawDriver(lat,lng){
+  if(!rideMap) return;
+  var pos={lat:lat,lng:lng};
+  if(!rideDriverMarker){
+    rideDriverMarker=new google.maps.Marker({position:pos,map:rideMap,zIndex:999,title:'Kierowca',
+      icon:{path:google.maps.SymbolPath.CIRCLE,scale:8,fillColor:glowColor(),fillOpacity:1,strokeColor:'#fff',strokeWeight:3}});
+  } else rideDriverMarker.setPosition(pos);
+}
+function onRideUpdate(){
+  var dot=document.getElementById('rideDot'); if(dot) dot.classList.toggle('on', !!(ride&&ride.active));
+  if(rideFirstSnap){ rideFirstSnap=false; if(ride&&ride.at) rideLastNotifAt=ride.at; }   // don't notify on initial load
+  // notify the OTHER person about any interaction they didn't make (request, edit, confirm, depart, arrive, cancel)
+  else if(ride && ride.at && ride.lastBy && ride.lastBy!==state.user && ride.at!==rideLastNotifAt){
+    rideLastNotifAt=ride.at;
+    showLocalNotif('Outsy · Podwozka', ride.lastMsg || 'Aktualizacja podwozki');
+  }
+  if(ride && ride.active && ride.driver===state.user && ride.status==='enroute'){ startSharingLocation(); }
+  else if(!(ride&&ride.active)){ stopSharingLocation(); }
+  if(ride && ride.active){ renderRide(); }
+  else {
+    if(ridePinMarker){ ridePinMarker.setMap(null); ridePinMarker=null; }
+    if(rideDriverMarker){ rideDriverMarker.setMap(null); rideDriverMarker=null; }
+    ridePick=null; renderRideSheet();
+  }
+}
+function renderRide(){
+  if(!rideMap){ renderRideSheet(); return; }
+  if(ride && ride.active && ride.pickup){
+    drawPin(ride.pickup.lat, ride.pickup.lng);
+    if(!ridePanned){ try{ rideMap.panTo({lat:ride.pickup.lat,lng:ride.pickup.lng}); }catch(e){} ridePanned=true; }
+  }
+  if(ride && ride.active && ride.driverPos){
+    drawDriver(ride.driverPos.lat, ride.driverPos.lng);
+    if(state.user===ride.rider){
+      try{ var b=new google.maps.LatLngBounds(); b.extend(ride.pickup); b.extend({lat:ride.driverPos.lat,lng:ride.driverPos.lng}); rideMap.fitBounds(b,80); }catch(e){}
+    }
+  }
+  renderRideSheet();
+}
+function updateEta(){
+  if(!ride || !ride.driverPos || !ride.pickup || typeof google==='undefined') return;
+  try{
+    if(!window.__dir) window.__dir=new google.maps.DirectionsService();
+    window.__dir.route({origin:{lat:ride.driverPos.lat,lng:ride.driverPos.lng},destination:{lat:ride.pickup.lat,lng:ride.pickup.lng},travelMode:google.maps.TravelMode.DRIVING}, function(res,st){
+      var el=document.getElementById('rideEta'); if(!el) return;
+      if(st==='OK'&&res.routes[0]&&res.routes[0].legs[0]){ var lg=res.routes[0].legs[0]; el.textContent='Przyjazd za ~'+lg.duration.text+' - '+lg.distance.text; }
+    });
+  }catch(e){}
+}
+function rideDefaultTime(){ var d=new Date(Date.now()+20*60000); return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2); }
+function requestRide(){
+  var ref=rideRef(); if(!ref){ alert('Zaloguj sie, aby korzystac z podwozki.'); return; }
+  if(!ridePick){ alert('Dotknij mapy, aby ustawic miejsce odbioru.'); return; }
+  var ti=document.getElementById('rideTime'); var t=ti?ti.value:'';
+  var rider=state.user, driver=(rider==='kasia'?'michal':'kasia');
+  rideWrite({active:true, rider:rider, driver:driver, pickup:ridePick, time:t, status:'requested', driverPos:null, createdAt:Date.now()},
+    rideName(rider)+' Cie wzywa: '+((ridePick.label)||'wybrane miejsce')+(t?(' o '+t):''));
+  ridePick=null;
+}
+function rideSet(obj){ var ref=rideRef(); if(ref) ref.set(obj,{merge:true}).catch(function(){}); }   // silent (driver position pings)
+function rideWrite(fields, msg){
+  var ref=rideRef(); if(!ref) return;
+  fields.lastBy=state.user; fields.lastMsg=msg||''; fields.at=Date.now();
+  ref.set(fields,{merge:true}).catch(function(){ if(typeof showSyncErr==='function') showSyncErr('⚠️ Nie udalo sie wyslac'); });
+}
+function rideSaveEdit(){
+  if(!ride || !ride.active) return;
+  var ti=document.getElementById('rideTime'); var t=ti?ti.value:(ride.time||'');
+  var pk=ridePick || ride.pickup;
+  rideWrite({pickup:pk,time:t}, rideName(ride.rider)+' zmienil(a) odbior: '+((pk&&pk.label)||'nowe miejsce')+(t?(' o '+t):''));
+  ridePick=null;
+}
+function rideConfirm(){ rideWrite({status:'confirmed'}, rideName(ride.driver)+' potwierdzil(a) odbior!'); }
+function rideDepart(){ rideWrite({status:'enroute'}, rideName(ride.driver)+' wyjechal(a) - juz jedzie!'); startSharingLocation(); }
+function rideArrived(){ stopSharingLocation(); rideWrite({status:'arrived'}, rideName(ride.driver)+' dojechal(a) na miejsce!'); }
+function rideCancel(){ if(!confirm('Anulowac podwozke?')) return; stopSharingLocation(); rideWrite({active:false,status:'cancelled'}, rideName(state.user)+' anulowal(a) podwozke.'); }
+function rideFinish(){ stopSharingLocation(); rideWrite({active:false,status:'done'}, ''); }
+function startSharingLocation(){
+  if(rideGeoWatch!=null || !navigator.geolocation) return;
+  var last=0;
+  rideGeoWatch=navigator.geolocation.watchPosition(function(pos){
+    var now=Date.now(); if(now-last<12000) return; last=now;
+    rideSet({driverPos:{lat:pos.coords.latitude,lng:pos.coords.longitude,ts:now}});
+  }, function(){}, {enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+}
+function stopSharingLocation(){ if(rideGeoWatch!=null){ try{navigator.geolocation.clearWatch(rideGeoWatch);}catch(e){} rideGeoWatch=null; } }
+function renderRideSheet(){
+  var box=document.getElementById('rideSheet'); if(!box) return;
+  var me=state.user, html='';
+  if(!ride || !ride.active){
+    var lbl = ridePick ? (ridePick.label||'Wybrane miejsce na mapie') : '';
+    html+='<div class="rs-title">Zamow podwozke</div>';
+    html+='<div class="rs-text">'+(ridePick?('Odbior: <b>'+esc(lbl)+'</b>'):'Dotknij mapy, aby ustawic miejsce odbioru.')+'</div>';
+    html+='<div class="rs-time"><label>Godzina odbioru</label><input type="time" id="rideTime" value="'+rideDefaultTime()+'"></div>';
+    html+='<div class="rs-btns"><button class="rs-btn primary" '+(ridePick?'':'disabled')+' onclick="requestRide()">Wezwij '+rideName(me==='kasia'?'michal':'kasia')+'</button></div>';
+    html+='<div class="ride-hint">Dziala, gdy druga osoba ma otwarta aplikacje. Lokalizacja na zywo jest widoczna tylko gdy kierowca ma apke otwarta.</div>';
+    box.innerHTML=html; return;
+  }
+  var st=ride.status, rider=ride.rider, driver=ride.driver, imRider=(me===rider), imDriver=(me===driver);
+  var lbl=(ride.pickup&&ride.pickup.label)||'wybrane miejsce';
+  html+='<div class="rs-steps">'+
+    '<div class="rs-step '+(['requested','confirmed','enroute','arrived'].indexOf(st)>=0?'done':'')+'">Wezwano</div>'+
+    '<div class="rs-step '+(['confirmed','enroute','arrived'].indexOf(st)>=0?'done':'')+'">Potwierdzono</div>'+
+    '<div class="rs-step '+(['enroute','arrived'].indexOf(st)>=0?'done':'')+'">W drodze</div>'+
+    '<div class="rs-step '+(st==='arrived'?'done':'')+'">Na miejscu</div></div>';
+  if(st==='arrived'){
+    html+='<div class="rs-title">'+rideName(driver)+' dojechal(a)! 🎉</div>';
+    html+='<div class="rs-text">Odbior: <b>'+esc(lbl)+'</b></div>';
+    html+='<div class="rs-btns"><button class="rs-btn primary" onclick="rideFinish()">Zakoncz</button></div>';
+    box.innerHTML=html; return;
+  }
+  if(imDriver){
+    html+='<div class="rs-title">'+rideName(rider)+' Cie wzywa</div>';
+    html+='<div class="rs-text">Odbior: <b>'+esc(lbl)+'</b>'+(ride.time?(' &middot; godz. <b>'+esc(ride.time)+'</b>'):'')+'</div>';
+    if(st==='requested'){
+      html+='<div class="rs-btns"><button class="rs-btn primary" onclick="rideConfirm()">Potwierdzam</button><button class="rs-btn ghost" onclick="rideCancel()">Odrzuc</button></div>';
+    }else if(st==='confirmed'){
+      html+='<div class="rs-text">Potwierdziles. Gdy ruszasz - kliknij Wyjechalem.</div>';
+      html+='<div class="rs-btns"><button class="rs-btn primary" onclick="rideDepart()">Wyjechalem</button><button class="rs-btn ghost" onclick="rideCancel()">Anuluj</button></div>';
+    }else if(st==='enroute'){
+      html+='<div class="rs-text">📍 Udostepniasz lokalizacje na zywo. Jedz bezpiecznie.</div>';
+      html+='<div class="rs-btns"><button class="rs-btn primary" onclick="rideArrived()">Dojechalem</button><button class="rs-btn ghost" onclick="rideCancel()">Anuluj</button></div>';
+    }
+  } else if(imRider){
+    var curLbl=(ridePick&&ridePick.label)?ridePick.label:lbl;
+    html+='<div class="rs-title">Wezwano '+rideName(driver)+'</div>';
+    html+='<div class="rs-text">Odbior: <b>'+esc(curLbl)+'</b>'+(ridePick?' <span style="color:rgb(var(--glow-rgb))">(zmienione - zapisz)</span>':'')+'</div>';
+    if(st==='requested') html+='<div class="rs-text">Czekam na potwierdzenie...</div>';
+    else if(st==='confirmed') html+='<div class="rs-text">✅ '+rideName(driver)+' potwierdzil(a)! Bedzie o '+esc(ride.time||'—')+'.</div>';
+    else if(st==='enroute'){ html+='<div class="rs-text">🚗 '+rideName(driver)+' jedzie do Ciebie.</div><div class="rs-eta" id="rideEta">Obliczanie czasu przyjazdu...</div>'; }
+    if(st!=='arrived'){
+      html+='<div class="rs-time"><label>Godzina</label><input type="time" id="rideTime" value="'+esc(ride.time||rideDefaultTime())+'"></div>';
+      html+='<div class="rs-text" style="margin-bottom:8px">Dotknij mapy, aby zmienic miejsce odbioru.</div>';
+      html+='<div class="rs-btns"><button class="rs-btn primary" onclick="rideSaveEdit()">Zapisz zmiane</button><button class="rs-btn ghost" onclick="rideCancel()">Anuluj</button></div>';
+    } else {
+      html+='<div class="rs-btns"><button class="rs-btn ghost" onclick="rideCancel()">Anuluj</button></div>';
+    }
+  }
+  box.innerHTML=html;
+  if(imRider && st==='enroute') updateEta();
+}
+
 /* ===================== WEATHER (precipitation focus, Open-Meteo, no key) ===================== */
 var wxLoaded=false;
 function toggleWeather(){
@@ -1776,6 +2002,7 @@ function onLoggedIn(){
       var o=captureOpen(); render(); restoreOpen(o);
     }
   }, function(){ /* ignore snapshot errors */ });
+  startRideListener();
 }
 function doLogin(){
   if(!auth){ return; }
