@@ -139,6 +139,11 @@
   .rs-step{flex:1;text-align:center;font-size:10.5px;font-weight:600;color:var(--faint);padding:7px 3px;border-radius:9px;background:var(--glass);}
   .rs-step.done{background:rgba(var(--glow-rgb),.16);color:rgb(var(--glow-rgb));}
   .ride-hint{font-size:11px;color:var(--faint);margin-top:10px;line-height:1.4;}
+  .ride-search{margin:8px 12px 0;}
+  .ride-search input{width:100%;font-family:inherit;font-size:14px;color:var(--ink);background:var(--field);
+    border:1px solid var(--field-line);border-radius:14px;padding:12px 14px;outline:none;}
+  .ride-search input::placeholder{color:var(--faint);}
+  .pac-container{z-index:4000 !important;border-radius:12px;margin-top:4px;font-family:inherit;box-shadow:0 10px 30px rgba(20,24,40,.22);}
   /* collapsible weather panel between the logo and the tabs */
   .weather-panel{flex:0 0 auto;max-height:0;overflow:hidden;transition:max-height .4s cubic-bezier(.22,1,.36,1);
     margin:0 18px;}
@@ -821,6 +826,7 @@
   <!-- ===================== RIDE ("prywatny Uber") ===================== -->
   <section id="rideScreen" class="ride-screen">
     <div class="ride-top"><div class="tt">Podwozka</div><button class="ride-x" onclick="closeRide()">&times;</button></div>
+    <div class="ride-search"><input id="rideSearch" type="text" placeholder="Szukaj adresu lub miejsca..." autocomplete="off"></div>
     <div id="rideMap"></div>
     <div class="ride-sheet" id="rideSheet"></div>
   </section>
@@ -848,7 +854,7 @@
     </div>
     <button class="save-opt" onclick="saveOptions()">Save</button>
     <button class="logout-opt" onclick="doLogout()">Wyloguj</button>
-    <div class="app-ver">Outsy · wersja 87</div>
+    <div class="app-ver">Outsy · wersja 88</div>
   </div>
 
   <!-- shows only if a write to the shared cloud DB fails -->
@@ -1666,7 +1672,7 @@ function sig(arr){   // stable signature (ignores object key order) to detect re
 /* ===================== RIDE ("prywatny Uber") ===================== */
 var rideUnsub=null, rideDocRef=null, ride=null;
 var rideMap=null, ridePinMarker=null, rideDriverMarker=null;
-var rideGeoWatch=null, rideMapInit=false, rideNotified={}, ridePick=null, ridePanned=false, rideLastNotifAt=0, rideFirstSnap=true;
+var rideGeoWatch=null, rideMapInit=false, rideNotified={}, ridePick=null, ridePanned=false, rideLastNotifAt=0, rideFirstSnap=true, rideAc=null;
 function rideName(k){ return k==='kasia'?'Kasia':'Michal'; }
 function glowColor(){ var v=getComputedStyle(document.documentElement).getPropertyValue('--glow-rgb').trim()||'30,100,203'; return 'rgb('+v+')'; }
 function rideRef(){ if(typeof db==='undefined' || !db) return null; if(!rideDocRef) rideDocRef=db.collection('rides').doc('current'); return rideDocRef; }
@@ -1688,6 +1694,19 @@ function ensureRideMap(){
     rideMap=new google.maps.Map(el,{center:{lat:52.2297,lng:21.0122},zoom:12,mapTypeControl:false,streetViewControl:false,fullscreenControl:false,clickableIcons:false});
     rideMapInit=true;
     rideMap.addListener('click', function(e){ onRideMapClick(e.latLng); });
+    var si=document.getElementById('rideSearch');
+    if(si && google.maps.places){
+      rideAc=new google.maps.places.Autocomplete(si,{fields:['geometry','name','formatted_address'],componentRestrictions:{country:'pl'}});
+      rideAc.addListener('place_changed', function(){
+        var pl=rideAc.getPlace(); if(!pl||!pl.geometry) return;
+        if(ride && ride.active && !(state.user===ride.rider && ride.status!=='arrived')) return;
+        var loc=pl.geometry.location;
+        ridePick={lat:loc.lat(), lng:loc.lng(), label:(pl.name?(pl.name+', '):'')+(pl.formatted_address||'')};
+        drawPin(ridePick.lat, ridePick.lng);
+        try{ rideMap.panTo(loc); rideMap.setZoom(16); }catch(e){}
+        renderRideSheet();
+      });
+    }
     renderRide();
   })();
 }
